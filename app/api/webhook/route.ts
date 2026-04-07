@@ -4,13 +4,6 @@ import { sendPurchaseReceiptEmail, sendBundleReceiptEmail } from '@/lib/email'
 import { getBundleBySlug } from '@/lib/books'
 import Stripe from 'stripe'
 
-// Disable body parsing — Stripe needs the raw body for signature verification
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-}
-
 export async function POST(req: NextRequest) {
   const body = await req.text()
   const sig = req.headers.get('stripe-signature')
