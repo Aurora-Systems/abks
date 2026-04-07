@@ -5,7 +5,7 @@ import { getBookBySlug, getBundleBySlug } from '@/lib/books'
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { bookSlug, bundleSlug } = body as { bookSlug?: string; bundleSlug?: string }
+    const { bookSlug, bundleSlug, email } = body as { bookSlug?: string; bundleSlug?: string; email?: string }
 
     if (!bookSlug && !bundleSlug) {
       return NextResponse.json({ error: 'Missing bookSlug or bundleSlug' }, { status: 400 })
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
         payment_method_types: ['card'],
         mode: 'payment',
         ui_mode: 'embedded',
+        customer_email: email || undefined,
         line_items: [
           {
             price_data: {
@@ -56,6 +57,7 @@ export async function POST(req: NextRequest) {
       payment_method_types: ['card'],
       mode: 'payment',
       ui_mode: 'embedded',
+      customer_email: email || undefined,
       line_items: [
         {
           price_data: {
