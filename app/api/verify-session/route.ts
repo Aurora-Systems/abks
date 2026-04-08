@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripe'
 import { createDownloadToken } from '@/lib/tokens'
 import { getBookBySlug, getBundleBySlug } from '@/lib/books'
+import { sendPurchaseReceiptEmail, sendBundleReceiptEmail } from '@/lib/email'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -48,6 +49,18 @@ export async function GET(req: NextRequest) {
         })
       )
 
+      if (!session.metadata?.emailSent) {
+        await stripe.checkout.sessions.update(sessionId, {
+          metadata: { ...session.metadata, emailSent: 'true' },
+        })
+        sendBundleReceiptEmail({
+          email,
+          bundle,
+          sessionId,
+          customerName: session.customer_details?.name ?? undefined,
+        }).catch((err) => console.error('[verify-session] Failed to send bundle email:', err))
+      }
+
       return NextResponse.json({
         isBundle: true,
         bundleTitle: bundle.title,
@@ -70,6 +83,18 @@ export async function GET(req: NextRequest) {
     }
 
     const downloadToken = await createDownloadToken({ bookSlug, sessionId, email })
+
+    if (!session.metadata?.emailSent) {
+      await stripe.checkout.sessions.update(sessionId, {
+        metadata: { ...session.metadata, emailSent: 'true' },
+      })
+      sendPurchaseReceiptEmail({
+        email,
+        bookSlug,
+        sessionId,
+        customerName: session.customer_details?.name ?? undefined,
+      }).catch((err) => console.error('[verify-session] Failed to send email:', err))
+    }
 
     return NextResponse.json({
       isBundle: false,
